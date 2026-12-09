@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secret Santa</title>
+<meta name="claude:search" content="Page de tirage au sort Secret Santa. Chaque participant ouvre son lien personnel et touche le cadeau pour découvrir à qui il doit offrir un cadeau. Cadeau emballé avec un ruban rouge sur fond sapin. Aussi appelé Père Noël secret.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f1e7;--ink:#1d2b26;--muted:#5d6b64;--paper:#fffdf8;--ribbon:#b3322f;--ribbon-ink:#fff;--line:#d9d0bd;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14231f;--ink:#f1ead9;--muted:#a3b3ab;--paper:#1d332d;--ribbon:#d8504c;--ribbon-ink:#fff;--line:#2f4a42;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14231f;--ink:#f1ead9;--muted:#a3b3ab;--paper:#1d332d;--ribbon:#d8504c;--ribbon-ink:#fff;--line:#2f4a42;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:420px;text-align:center}
+h1{font-family:"Fraunces",Georgia,"Times New Roman",serif;font-weight:800;font-size:2rem;line-height:1.15;margin:0 0 .4rem}
+p.lead{color:var(--muted);margin:0 0 1.6rem;line-height:1.5}
+.gift{position:relative;width:100%;aspect-ratio:1/1;max-width:300px;margin:0 auto;border:0;border-radius:14px;background:var(--paper);box-shadow:0 0 0 2px var(--line);cursor:pointer;overflow:hidden;color:var(--ink);font:inherit;display:block}
+.gift:focus-visible{outline:3px solid var(--ribbon);outline-offset:4px}
+.gift .v,.gift .h{position:absolute;background:var(--ribbon);transition:transform .5s ease,opacity .4s ease}
+.gift .v{left:50%;top:0;bottom:0;width:46px;margin-left:-23px}
+.gift .h{top:50%;left:0;right:0;height:46px;margin-top:-23px}
+.gift .tap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ribbon);color:var(--ribbon-ink);padding:.55rem .9rem;border-radius:999px;font-weight:600;font-size:.95rem;white-space:nowrap;box-shadow:0 0 0 5px var(--paper)}
+.name{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;opacity:0;transition:opacity .5s .25s ease;padding:16px}
+.name small{color:var(--muted);font-size:1rem}
+.name strong{font-family:"Fraunces",Georgia,"Times New Roman",serif;font-weight:800;font-size:2.6rem;line-height:1.1;word-break:break-word}
+.gift.open{cursor:default}
+.gift.open .v{transform:translateY(-101%);opacity:0}
+.gift.open .h{transform:translateX(101%);opacity:0}
+.gift.open .tap{display:none}
+.gift.open .name{opacity:1}
+.note{color:var(--muted);font-size:.9rem;margin-top:1.4rem;line-height:1.5}
+@media (prefers-reduced-motion: reduce){.gift .v,.gift .h,.name{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="t">Secret Santa</h1>
+<p class="lead" id="l"></p>
+<div id="box"></div>
+<p class="note" id="n"></p>
+</main>
+<script>
+(function(){
+var N=12;
+var t=document.getElementById("t"),l=document.getElementById("l"),box=document.getElementById("box"),n=document.getElementById("n");
+function decode(h){
+  if(!/^[0-9a-f]{48}$/.test(h)) return null;
+  var b=[],i;
+  for(i=0;i<h.length;i+=2) b.push(parseInt(h.substr(i,2),16));
+  var out=[];
+  for(i=0;i<N;i++) out.push(b[i]^b[N+i]);
+  try{ return new TextDecoder("utf-8").decode(new Uint8Array(out)).trim(); }catch(e){ return null; }
+}
+function render(){
+  var h=(location.hash||"").replace(/^#/ ,"").toLowerCase();
+  box.innerHTML="";
+  var name=decode(h);
+  if(!name){
+    t.textContent="Secret Santa";
+    l.textContent="Ouvre le lien personnel qui t’a été envoyé pour découvrir ton tirage.";
+    n.textContent="";
+    return;
+  }
+  t.textContent="Ton tirage est prêt";
+  l.textContent="Touche le cadeau pour découvrir à qui tu offres un cadeau.";
+  var b=document.createElement("button");
+  b.className="gift";b.type="button";
+  b.setAttribute("aria-label","Ouvrir le cadeau");
+  b.innerHTML='<span class="v"></span><span class="h"></span><span class="tap">Ouvrir</span><span class="name"><small>Tu offres un cadeau à</small><strong></strong></span>';
+  b.querySelector("strong").textContent=name;
+  b.addEventListener("click",function(){
+    b.classList.add("open");
+    b.setAttribute("aria-label","Tu offres un cadeau à "+name);
+    l.textContent="Garde ce nom secret.";
+    n.textContent="Ne partage ce lien avec personne.";
+  });
+  box.appendChild(b);
+}
+window.addEventListener("hashchange",render);
+render();
+})();
+</script>
+</body>
+</html>
